@@ -1,4 +1,4 @@
-const CACHE = 'nexus-agenda-v3';
+const CACHE = 'nexus-agenda-v4';
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./config.js','./nexus.js','./backgrounds.js','./nexus.css','./icons/nexus-mark.svg','./icons/nexus-wordmark.svg','./icons/app-192.png','./icons/app-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
