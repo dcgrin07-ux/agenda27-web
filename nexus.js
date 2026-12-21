@@ -2,7 +2,7 @@
 let googleToken='', cloudFile='', baseline='', syncTimer, syncing=false, googleLoading=false;
 data.contacts ||= [];
 const snapshot=()=>JSON.stringify(data);
-const clientId=()=>localStorage.getItem('nexusGoogleClientId') || window.NEXUS_CONFIG?.googleClientId || '';
+const clientId=()=>window.NEXUS_CONFIG?.googleClientId || '';
 const oldSave=save;
 save=function(){oldSave();if(googleToken&&cloudFile){clearTimeout(syncTimer);syncTimer=setTimeout(()=>sync(false),1200)}};
 function contactLinks(c){
@@ -44,18 +44,19 @@ function exportData(){
 }
 function validData(d){return d&&Array.isArray(d.tasks)&&Array.isArray(d.notes)&&Array.isArray(d.birthdays)&&Array.isArray(d.alarms)&&Array.isArray(d.modules)&&Array.isArray(d.topics)}
 function accountPanel(){
-  modal('Cuenta y sincronización',`
-    <p class="muted">Conecta una cuenta de Google para compartir una copia de esta agenda entre dispositivos. La copia incluye notas, contactos y el registro del ciclo si los guardaste.</p>
-    <p class="sync-message" id="syncState">${googleToken?'Cuenta conectada durante esta sesión.':'Sin conexión a Google Drive.'}</p>
-    <div class="sync-actions"><button class="primary" id="connectGoogle">${googleToken?'Reconectar':'Conectar Google'}</button>
-    <button id="syncNow" ${googleToken?'':'disabled'}>Sincronizar</button><button id="disconnect" ${googleToken?'':'disabled'}>Desconectar</button></div>
-    <div class="field"><span>Copias locales</span><div class="sync-actions"><button id="exportData">Exportar</button><button id="importData">Importar</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></div>
-    <details><summary>Configuración del proyecto</summary><label class="field"><span>ID público del cliente web de Google</span><input id="clientId" style="width:100%" value="${esc(clientId())}" placeholder="…apps.googleusercontent.com"></label><button id="saveClient">Guardar ID</button><p class="muted small">El proyecto debe tener Google Drive API habilitada y el origen de esta aplicación registrado en Google.</p></details>`);
+  const ready=Boolean(clientId());
+  modal('Mi cuenta y mis copias',
+    '<p class="muted">Tu agenda se guarda en este dispositivo. Guarda una copia para llevarla a otro celular o computadora.</p>' +
+    '<div class="field"><span>Sincronización con Google</span>' +
+    (ready ? '<p class="muted small">Conecta la misma cuenta de Google en tus dispositivos.</p>' : '<p class="muted small">Próximamente disponible. NEXUSDIGITAL debe habilitar esta función.</p>') +
+    '<div class="sync-actions"><button class="primary" id="connectGoogle" '+(ready?'':'disabled')+'>'+(googleToken?'Reconectar':'Conectar Google')+'</button>' +
+    '<button id="syncNow" '+(googleToken?'':'disabled')+'>Sincronizar</button><button id="disconnect" '+(googleToken?'':'disabled')+'>Desconectar</button></div></div>' +
+    '<div class="field"><span>Copia de mi agenda</span><p class="muted small">Descarga una copia y luego ábrela con Recuperar copia en el otro dispositivo. Incluye tus notas, contactos y datos del ciclo si los guardaste.</p>' +
+    '<div class="sync-actions"><button class="primary" id="exportData">Guardar copia</button><button id="importData">Recuperar copia</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></div>');
   $('connectGoogle').onclick=connectGoogle;$('syncNow').onclick=()=>sync(true);
-  $('disconnect').onclick=()=>{googleToken='';cloudFile='';baseline='';clearTimeout(syncTimer);accountPanel();toast('Desconectado de esta sesión')};
+  $('disconnect').onclick=()=>{googleToken='';cloudFile='';baseline='';clearTimeout(syncTimer);accountPanel();toast('Cuenta desconectada')};
   $('exportData').onclick=exportData;$('importData').onclick=()=>$('importFile').click();
   $('importFile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let obj=JSON.parse(await f.text());if(!validData(obj.data))throw Error();chooseImport(obj.data)}catch{toast('El archivo no es una copia válida.')}};
-  $('saveClient').onclick=()=>{localStorage.setItem('nexusGoogleClientId',$('clientId').value.trim());googleToken='';cloudFile='';baseline='';accountPanel();toast('Configuración guardada')};
 }
 function chooseImport(incoming){
   modal('Importar copia',`<p class="muted">La importación reemplazará la agenda local actual.</p><div class="sync-actions"><button id="confirmImport" class="primary">Reemplazar</button><button id="backupFirst">Exportar actual</button></div>`);
@@ -68,7 +69,7 @@ function loadGoogle(){
   s.onerror=()=>{googleLoading=false;toast('No se pudo cargar Google. Revisa tu conexión.')};document.head.appendChild(s);
 }
 function connectGoogle(){
-  if(!clientId()){toast('Falta configurar el ID público de Google en la sección del proyecto.');return}
+  if(!clientId()){toast('La sincronización todavía no está disponible.');return}
   if(!window.google?.accounts?.oauth2){loadGoogle();toast('Cargando Google. Vuelve a pulsar Conectar.');return}
   try{
     const client=google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:'https://www.googleapis.com/auth/drive.appdata',
