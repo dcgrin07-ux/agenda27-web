@@ -1,0 +1,26 @@
+.brand{gap:11px}
+.brand img{width:43px;height:43px;border-radius:13px}
+.brand-name{display:flex;flex-direction:column;line-height:1.12;letter-spacing:.025em}
+.brand-name strong{font-size:18px;letter-spacing:.035em}
+.brand-name small{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.1em}
+.top{position:sticky;top:8px;z-index:2}
+.contact-detail{overflow-wrap:anywhere}
+.contact-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.contact-actions a{font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:6px 9px}
+.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sync-message{margin:10px 0;line-height:1.5;font-size:14px;color:var(--muted)}
+body{background:none!important;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg);background-attachment:scroll;image-rendering:auto}
+.photo-controls{padding:12px 0;border-bottom:1px solid var(--line)}
+.photo-controls select{width:100%}
+@media(max-width:540px){
+  .top{gap:8px;position:static;align-items:flex-start}
+  .top .actions{justify-content:flex-end;gap:5px}
+  .brand img{width:34px;height:34px}
+  .brand-name strong{font-size:14px}
+  .brand-name small{font-size:9px}
+  .top button{padding:7px 8px}
+  .hero h1{overflow-wrap:anywhere}
+  .row{flex-wrap:wrap}
+  .row input:not([type=checkbox]),.row select{min-width:100px}
+}
