@@ -194,6 +194,7 @@ async function authorize(user) {
   document.body.classList.remove('nexus-authorized')
   loadingNode.hidden = false
   submitButton.disabled = true
+  submitButton.textContent = 'Verificando…'
   showMessage()
   try {
     const grantRef = doc(db, 'userAccess', user.uid, 'apps', appId)

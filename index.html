@@ -13,6 +13,7 @@ body:not(.nexus-authorized) .shell{display:none}
 .access-card>p{margin:0 0 18px;color:#d5cde5;font-size:14px;line-height:1.5}
 .access-form{display:grid;gap:12px}
 .access-form label{display:grid;gap:6px;color:#e8e0f4;font-size:13px;font-weight:650}
+.access-form #accessNameRow[hidden]{display:none!important}
 .access-form input{width:100%;min-width:0;padding:11px 12px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(20,15,40,.5);color:#fff;font:inherit}
 .access-password{display:flex;gap:7px}.access-password button{flex:none;color:#f4d7ff}
 .access-submit{min-height:43px;background:#dbb9ff;color:#302343;border:0;font-weight:750}
@@ -42,9 +43,9 @@ body{margin:0;min-height:100vh;background:var(--bg);background-attachment:fixed;
       <label>Correo electrónico<input id="accessEmail" type="email" autocomplete="username" required></label>
       <label>Contraseña<span class="access-password"><input id="accessPassword" type="password" autocomplete="current-password" required><button id="toggleAccessPassword" type="button">Ver</button></span></label>
       <button id="accessSubmit" class="access-submit" type="submit">Ingresar</button>
+      <p id="accessStatus" class="access-status" role="status" aria-live="polite"></p>
       <button id="resetAccessPassword" class="access-link" type="button">Olvidé mi contraseña</button>
       <button id="toggleRegister" class="access-link" type="button">Registrarme</button>
-      <p id="accessStatus" class="access-status" role="status" aria-live="polite"></p>
     </form>
   </div>
 </section>
