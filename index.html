@@ -102,5 +102,5 @@ function refresh(){if(view==='day')renderDay();else if(view==='month')openMonth(
 $('settings').onclick=settings;$('close').onclick=()=>{closeModal();refresh()};$('modal').onclick=e=>{if(e.target===$('modal')){closeModal();refresh()}};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classList.contains('hidden')){closeModal();refresh()}});$('home').onclick=year;
 let notified=new Set();setInterval(()=>{let now=new Date(),k=localToday(),time=pad(now.getHours())+':'+pad(now.getMinutes());data.alarms.filter(a=>a.date===k&&a.time===time&&!notified.has(a.id)).forEach(a=>{notified.add(a.id);toast('🔔 '+a.text)})},15000);
 appearance();year();
-</script><script src="./config.js"></script><script src="./nexus.js"></script><script src="./backgrounds.js"></script><script type="module" src="./access.js"></script>
+</script><script src="./config.js"></script><script src="./nexus.js"></script><script src="./backgrounds.js"></script><script type="module" src="./access.js?v=fb1aa71"></script>
 </body></html>
