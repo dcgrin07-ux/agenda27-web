@@ -45,6 +45,7 @@ const loadingNode = document.getElementById('accessLoading')
 const registerToggle = document.getElementById('toggleRegister')
 let registering = false
 let registrationInProgress = false
+let signInPending = false
 let checkingAccess = false
 let grantUnsubscribe = null
 let deviceUnsubscribe = null
@@ -276,7 +277,19 @@ form.addEventListener('submit', async (event) => {
       setRegistering(false)
       showMessage('Solicitud enviada a Nexus Padre. Cuando la aprueben, ingresá con este correo y contraseña.', true)
     } else {
-      await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value)
+      signInPending = true
+      const signInTimeout = setTimeout(() => {
+        if (!signInPending || auth.currentUser) return
+        submitButton.disabled = false
+        submitButton.textContent = 'Ingresar'
+        showMessage('Firebase está tardando en responder. Revisá la conexión y probá una sola vez más.')
+      }, 15000)
+      try {
+        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value)
+      } finally {
+        signInPending = false
+        clearTimeout(signInTimeout)
+      }
     }
   } catch (error) {
     const messages = {
