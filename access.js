@@ -291,8 +291,13 @@ form.addEventListener('submit', async (event) => {
     if (registering && auth.currentUser) await signOut(auth)
   } finally {
     registrationInProgress = false
-    submitButton.disabled = false
-    submitButton.textContent = registering ? 'Crear cuenta y solicitar acceso' : 'Ingresar'
+    // After Firebase sign-in, onAuthStateChanged owns the button while the
+    // account and license checks run. Reset it here only if sign-in failed or
+    // registration has already signed out.
+    if (!auth.currentUser) {
+      submitButton.disabled = false
+      submitButton.textContent = registering ? 'Crear cuenta y solicitar acceso' : 'Ingresar'
+    }
   }
 })
 
