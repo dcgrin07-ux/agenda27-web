@@ -285,7 +285,9 @@ form.addEventListener('submit', async (event) => {
         showMessage('Firebase está tardando en responder. Revisá la conexión y probá una sola vez más.')
       }, 15000)
       try {
-        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value)
+        const credential = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value)
+        submitButton.textContent = 'Verificando…'
+        await authorize(credential.user)
       } finally {
         signInPending = false
         clearTimeout(signInTimeout)
