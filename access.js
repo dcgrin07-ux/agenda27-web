@@ -56,6 +56,16 @@ function showMessage(message = '', success = false) {
   statusNode.classList.toggle('success', success)
 }
 
+function withTimeout(operation, message, milliseconds = 12000) {
+  let timer
+  return Promise.race([
+    operation,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), milliseconds)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
 function showGate() {
   gate.hidden = false
   document.body.classList.remove('nexus-authorized')
@@ -200,12 +210,18 @@ async function authorize(user) {
   let phase = 'consultar la licencia'
   try {
     const grantRef = doc(db, 'userAccess', user.uid, 'apps', appId)
-    const grantSnapshot = await getDoc(grantRef)
+    const grantSnapshot = await withTimeout(
+      getDoc(grantRef),
+      'Firebase tardó demasiado al consultar la licencia. Revisá la conexión e intentá otra vez.',
+    )
     const grant = grantSnapshot.exists() ? grantSnapshot.data() : null
     const valid = grant?.status === 'ACTIVA' && (!grant.expiresAtMillis || grant.expiresAtMillis > Date.now())
     if (!valid) {
       phase = 'enviar la solicitud a NexusDigital'
-      const status = await submitAccessRequest(user)
+      const status = await withTimeout(
+        submitAccessRequest(user),
+        'Firebase tardó demasiado al enviar la solicitud. Revisá la conexión e intentá otra vez.',
+      )
       showMessage(status === 'APROBADA'
         ? 'Tu aprobación figura en Nexus Padre, pero todavía no hay una licencia activa. Contactá al administrador.'
         : 'Tu solicitud está pendiente de aprobación en Nexus Padre.', true)
@@ -213,7 +229,11 @@ async function authorize(user) {
       return
     }
     phase = 'registrar este dispositivo'
-    const deviceRef = await registerDevice(user, grant)
+    const deviceRef = await withTimeout(
+      registerDevice(user, grant),
+      'Firebase tardó demasiado al revisar los dispositivos. Revisá la conexión e intentá otra vez.',
+      15000,
+    )
     grantUnsubscribe?.()
     deviceUnsubscribe?.()
     grantUnsubscribe = onSnapshot(grantRef, (snapshot) => {
