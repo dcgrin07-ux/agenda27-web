@@ -67,7 +67,7 @@ function showGate() {
 function setRegistering(value) {
   registering = value
   nameRow.hidden = !value
-  nameInput.required = value
+  nameInput.required = false
   nameInput.autocomplete = value ? 'name' : 'off'
   passwordInput.autocomplete = value ? 'new-password' : 'current-password'
   passwordInput.minLength = value ? 6 : 0
@@ -79,19 +79,19 @@ function setRegistering(value) {
 async function submitAccessRequest(user, displayName) {
   const email = (user.email || '').trim().toLowerCase()
   if (!email) throw new Error('La cuenta necesita un correo electrónico.')
-  const snapshot = await getDocs(query(collection(db, 'accessRequests'), where('uid', '==', user.uid)))
-  const prior = snapshot.docs.find((item) => item.data().appId === appId)
-  if (prior) {
+  const requestRef = doc(db, 'accessRequests', `${user.uid}_${appId}`)
+  const prior = await getDoc(requestRef)
+  if (prior.exists()) {
     const current = prior.data()
     if (current.status === 'PENDIENTE' || current.status === 'APROBADA') return current.status
-    await updateDoc(prior.ref, {
+    await updateDoc(requestRef, {
       status: 'PENDIENTE',
       displayName: displayName || user.displayName || email.split('@')[0],
       createdAt: Date.now(),
     })
     return 'PENDIENTE'
   }
-  await setDoc(doc(db, 'accessRequests', `${user.uid}_${appId}`), {
+  await setDoc(requestRef, {
     uid: user.uid,
     appId,
     appName,
@@ -197,12 +197,14 @@ async function authorize(user) {
   submitButton.disabled = true
   submitButton.textContent = 'Verificando…'
   showMessage()
+  let phase = 'consultar la licencia'
   try {
     const grantRef = doc(db, 'userAccess', user.uid, 'apps', appId)
     const grantSnapshot = await getDoc(grantRef)
     const grant = grantSnapshot.exists() ? grantSnapshot.data() : null
     const valid = grant?.status === 'ACTIVA' && (!grant.expiresAtMillis || grant.expiresAtMillis > Date.now())
     if (!valid) {
+      phase = 'enviar la solicitud a NexusDigital'
       const status = await submitAccessRequest(user)
       showMessage(status === 'APROBADA'
         ? 'Tu aprobación figura en Nexus Padre, pero todavía no hay una licencia activa. Contactá al administrador.'
@@ -210,6 +212,7 @@ async function authorize(user) {
       await signOut(auth)
       return
     }
+    phase = 'registrar este dispositivo'
     const deviceRef = await registerDevice(user, grant)
     grantUnsubscribe?.()
     deviceUnsubscribe?.()
@@ -231,7 +234,9 @@ async function authorize(user) {
     gate.hidden = true
     document.body.classList.add('nexus-authorized')
   } catch (error) {
-    deniedMessage = error.message || 'No se pudo validar la licencia. Revisá la conexión o consultá al administrador.'
+    deniedMessage = error.code === 'permission-denied' || error.message === 'Missing or insufficient permissions.'
+      ? `NexusDigital rechazó el permiso para ${phase}. Revisá las reglas de Firestore.`
+      : error.message || 'No se pudo validar la licencia. Revisá la conexión o consultá al administrador.'
     showMessage(deniedMessage)
     await signOut(auth)
   } finally {
@@ -268,11 +273,10 @@ form.addEventListener('submit', async (event) => {
   try {
     if (registering) {
       const name = nameInput.value.trim()
-      if (!name) throw new Error('Escribí tu nombre y apellido.')
       registrationInProgress = true
       const credential = await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value)
-      await updateProfile(credential.user, { displayName: name })
-      await submitAccessRequest(credential.user, name)
+      if (name) await updateProfile(credential.user, { displayName: name })
+      await submitAccessRequest(credential.user, name || emailInput.value.trim().split('@')[0])
       await signOut(auth)
       setRegistering(false)
       showMessage('Solicitud enviada a Nexus Padre. Cuando la aprueben, ingresá con este correo y contraseña.', true)
